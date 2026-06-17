@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BubbleAI Digital Clock</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .main-clock {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .utc-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .time-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .time-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .time-card h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .time-card .time {
+            font-size: 2.5em;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 10px;
+        }
+
+        .time-card .date {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .timezones-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .timezone-item {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .timezone-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .timezone-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .timezone-item h4 {
+            font-size: 1.2em;
+            margin-bottom: 8px;
+        }
+
+        .timezone-item .tz-time {
+            font-size: 1.3em;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+
+        .timezone-item .tz-offset {
+            font-size: 0.8em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .time-difference-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .time-difference-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .difference-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .difference-selector select {
+            padding: 12px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+
+        .difference-result {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 1.2em;
+            display: none;
+        }
+
+        .difference-result.show {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .section-title {
+            color: white;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            margin-top: 40px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .time-card .time {
+                font-size: 2em;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .difference-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .refresh-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .refresh-indicator.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🕐 BubbleAI Clock</h1>
+            <p>Real-time digital clock with multiple timezones</p>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="refreshAll()">🔄 Refresh All</button>
+            <button class="btn btn-secondary" onclick="toggleAutoRefresh()">⏱️ Auto Refresh</button>
+            <button class="btn btn-secondary" onclick="toggleFormat()">📅 Toggle Format</button>
+        </div>
+
+        <div class="error" id="errorMsg"></div>
+
+        <!-- UTC Section -->
+        <h2 class="section-title">Current UTC Time</h2>
+        <div class="main-clock">
+            <div class="utc-display">
+                <div class="time-card" id="utcCard">
+                    <h3>UTC - Universal Time</h3>
+                    <div class="time" id="utcTime">--:--:--</div>
+                    <div class="date" id="utcDate">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- All Timezones Section -->
+        <h2 class="section-title">All Timezones</h2>
+        <div class="timezones-grid" id="timezonesGrid">
+            <div class="loading">
+                <div class="spinner"></div>
+            </div>
+        </div>
+
+        <!-- Time Difference Section -->
+        <h2 class="section-title">Time Difference Calculator</h2>
+        <div class="time-difference-section">
+            <div class="difference-selector">
+                <div>
+                    <label for="timezone1" style="color: #667eea; display: block; margin-bottom: 8px; font-weight: 600;">From:</label>
+                    <select id="timezone1" onchange="calculateDifference()"></select>
+                </div>
+                <div>
+                    <label for="timezone2" style="color: #667eea; display: block; margin-bottom: 8px; font-weight: 600;">To:</label>
+                    <select id="timezone2" onchange="calculateDifference()"></select>
+                </div>
+            </div>
+            <div class="difference-result" id="differenceResult"></div>
+        </div>
+
+        <div class="refresh-indicator" id="refreshIndicator">Updating...</div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api/clock';
+        let autoRefreshInterval = null;
+        let use24HourFormat = true;
+        let allTimezones = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+            startAutoRefresh();
+        });
+
+        async function loadAllData() {
+            try {
+                showRefreshIndicator();
+                await loadUTCTime();
+                await loadAllTimezones();
+                await populateSelectOptions();
+                if (allTimezones.length > 0) {
+                    calculateDifference();
+                }
+                hideError();
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        async function loadUTCTime() {
+            try {
+                const response = await fetch(`${API_URL}/utc`);
+                if (!response.ok) throw new Error('Failed to fetch UTC time');
+                
+                const data = await response.json();
+                displayUTCTime(data);
+            } catch (error) {
+                console.error('Error loading UTC time:', error);
+                throw error;
+            }
+        }
+
+        function displayUTCTime(data) {
+            const timeEl = document.getElementById('utcTime');
+            const dateEl = document.getElementById('utcDate');
+            
+            const timeDate = new Date(data.iso_format);
+            const timeStr = formatTime(timeDate);
+            const dateStr = formatDate(timeDate);
+            
+            timeEl.textContent = timeStr;
+            dateEl.textContent = dateStr;
+        }
+
+        async function loadAllTimezones() {
+            try {
+                const response = await fetch(`${API_URL}/all`);
+                if (!response.ok) throw new Error('Failed to fetch timezones');
+                
+                const data = await response.json();
+                displayAllTimezones(data.timezones);
+            } catch (error) {
+                console.error('Error loading timezones:', error);
+                throw error;
+            }
+        }
+
+        function displayAllTimezones(timezones) {
+            const grid = document.getElementById('timezonesGrid');
+            grid.innerHTML = '';
+            allTimezones = Object.entries(timezones);
+
+            allTimezones.forEach(([alias, timeStr]) => {
+                const card = document.createElement('div');
+                card.className = 'timezone-item';
+                card.onclick = () => copyToClipboard(timeStr);
+                
+                const timeMatch = timeStr.match(/(\d{2}):(\d{2}):(\d{2})/);
+                const tz = timeMatch ? timeMatch[0] : 'N/A';
+                
+                const offsetMatch = timeStr.match(/([+-]\d{2}:\d{2})/);
+                const offset = offsetMatch ? offsetMatch[1] : '';
+
+                card.innerHTML = `
+                    <h4>${alias}</h4>
+                    <div class="tz-time">${tz}</div>
+                    <div class="tz-offset">UTC${offset}</div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        async function populateSelectOptions() {
+            try {
+                const response = await fetch(`${API_URL}/available`);
+                if (!response.ok) throw new Error('Failed to fetch available timezones');
+                
+                const data = await response.json();
+                const timezones = data.available_aliases;
+                
+                const select1 = document.getElementById('timezone1');
+                const select2 = document.getElementById('timezone2');
+                
+                select1.innerHTML = '';
+                select2.innerHTML = '';
+                
+                timezones.forEach(tz => {
+                    const option1 = document.createElement('option');
+                    option1.value = tz;
+                    option1.textContent = tz;
+                    select1.appendChild(option1);
+                    
+                    const option2 = document.createElement('option');
+                    option2.value = tz;
+                    option2.textContent = tz;
+                    select2.appendChild(option2);
+                });
+                
+                if (timezones.length > 1) {
+                    select2.value = timezones[1];
+                }
+            } catch (error) {
+                console.error('Error loading timezone options:', error);
+            }
+        }
+
+        async function calculateDifference() {
+            const tz1 = document.getElementById('timezone1').value;
+            const tz2 = document.getElementById('timezone2').value;
+            
+            if (!tz1 || !tz2) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/difference/${tz1}/${tz2}`);
+                if (!response.ok) throw new Error('Failed to calculate difference');
+                
+                const data = await response.json();
+                displayDifference(data);
+            } catch (error) {
+                console.error('Error calculating difference:', error);
+            }
+        }
+
+        function displayDifference(data) {
+            const resultEl = document.getElementById('differenceResult');
+            resultEl.innerHTML = `
+                <strong>${data.description}</strong>
+                <div style="margin-top: 10px; font-size: 1.8em;">
+                    ${data.difference_hours > 0 ? '+' : ''}${data.difference_hours} hours
+                </div>
+            `;
+            resultEl.classList.add('show');
+        }
+
+        function formatTime(date) {
+            if (!use24HourFormat) {
+                return date.toLocaleTimeString('en-US', { 
+                    hour: 'numeric', 
+                    minute: '2-digit', 
+                    second: '2-digit',
+                    hour12: true 
+                });
+            }
+            return date.toLocaleTimeString('en-GB', { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            });
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('en-GB', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+        }
+
+        function refreshAll() {
+            loadAllData();
+        }
+
+        function toggleAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                alert('Auto-refresh disabled');
+            } else {
+                startAutoRefresh();
+                alert('Auto-refresh enabled (every 5 seconds)');
+            }
+        }
+
+        function startAutoRefresh() {
+            autoRefreshInterval = setInterval(loadAllData, 5000);
+        }
+
+        function toggleFormat() {
+            use24HourFormat = !use24HourFormat;
+            loadAllData();
+        }
+
+        function showRefreshIndicator() {
+            const indicator = document.getElementById('refreshIndicator');
+            indicator.classList.add('show');
+            setTimeout(() => {
+                indicator.classList.remove('show');
+            }, 1000);
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('errorMsg');
+            errorEl.textContent = '❌ ' + message;
+            errorEl.classList.add('show');
+        }
+
+        function hideError() {
+            const errorEl = document.getElementById('errorMsg');
+            errorEl.classList.remove('show');
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard: ' + text);
+            });
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>
