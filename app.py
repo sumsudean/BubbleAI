@@ -5,7 +5,8 @@ from flask_jwt_extended import JWTManager, create_access_token, jwt_required, ge
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 import os
-from datetime import timedelta
+from datetime import timedelta, datetime
+from clock import DigitalClock
 
 load_dotenv()
 
@@ -21,6 +22,9 @@ app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(days=30)
 # Initialize extensions
 db = SQLAlchemy(app)
 jwt = JWTManager(app)
+
+# Initialize clock
+clock = DigitalClock()
 
 # ==================== DATABASE MODELS ====================
 
@@ -330,6 +334,67 @@ def confirm_payment(payment_id):
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
+# ==================== CLOCK ROUTES ====================
+
+@app.route('/api/clock/utc', methods=['GET'])
+def get_utc_time():
+    """Get current UTC time in JSON format"""
+    utc_time = clock.get_time_by_alias('UTC')
+    if utc_time:
+        return jsonify({
+            'timezone': 'UTC',
+            'time': utc_time.strftime('%Y-%m-%d %H:%M:%S'),
+            'iso_format': utc_time.isoformat(),
+            'timestamp': int(utc_time.timestamp()),
+            'timezone_offset': '+00:00'
+        }), 200
+    return jsonify({'error': 'Failed to get UTC time'}), 500
+
+@app.route('/api/clock/all', methods=['GET'])
+def get_all_times():
+    """Get current time in all timezones as JSON"""
+    times = clock.get_all_times()
+    return jsonify({
+        'timezones': times,
+        'count': len(times),
+        'last_updated': datetime.utcnow().isoformat()
+    }), 200
+
+@app.route('/api/clock/<alias>', methods=['GET'])
+def get_time_by_timezone(alias):
+    """Get time in specific timezone by alias"""
+    dt = clock.get_time_by_alias(alias)
+    if dt:
+        return jsonify({
+            'alias': alias,
+            'time': dt.strftime('%Y-%m-%d %H:%M:%S'),
+            'iso_format': dt.isoformat(),
+            'timezone': clock.timezones.get(alias, 'Unknown'),
+            'timestamp': int(dt.timestamp())
+        }), 200
+    return jsonify({'error': f'Invalid timezone alias: {alias}. Available: {list(clock.timezones.keys())}'}), 400
+
+@app.route('/api/clock/difference/<alias1>/<alias2>', methods=['GET'])
+def get_time_difference(alias1, alias2):
+    """Get time difference between two timezones"""
+    diff = clock.get_time_difference(alias1, alias2)
+    if diff is not None:
+        return jsonify({
+            'timezone_1': alias1,
+            'timezone_2': alias2,
+            'difference_hours': diff,
+            'description': f'{alias2} is {abs(diff)} hours {"ahead" if diff > 0 else "behind"} of {alias1}'
+        }), 200
+    return jsonify({'error': 'Invalid timezone aliases'}), 400
+
+@app.route('/api/clock/available', methods=['GET'])
+def get_available_timezones():
+    """Get all available timezone aliases"""
+    return jsonify({
+        'available_aliases': list(clock.timezones.keys()),
+        'count': len(clock.timezones)
+    }), 200
+
 # ==================== UTILITY ROUTES ====================
 
 @app.route('/api/health', methods=['GET'])
@@ -346,7 +411,8 @@ def index():
         'endpoints': {
             'auth': '/api/auth/register, /api/auth/login, /api/auth/me',
             'ai': '/api/ai/ask',
-            'payment': '/api/payment/upgrade-to-pro, /api/payment/confirm/<payment_id>'
+            'payment': '/api/payment/upgrade-to-pro, /api/payment/confirm/<payment_id>',
+            'clock': '/api/clock/utc, /api/clock/all, /api/clock/<alias>, /api/clock/difference/<alias1>/<alias2>, /api/clock/available'
         }
     }), 200
 
